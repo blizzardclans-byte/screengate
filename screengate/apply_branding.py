@@ -149,7 +149,26 @@ def main():
          f"Kaynak kod: {url}\\n$license',"),
     ])
 
-    # 7) Simgeler ve logo
+    # 7) Ana ekran sadelestirme
+    #    - Logonun ustundeki "Powered by RustDesk" yazisi kaldirilir;
+    #      RustDesk atfi ve lisans bildirimi Ayarlar > Hakkinda ekranindadir.
+    #    - Alttaki "Daha hizli baglanti icin kendi sunucunuzu kurun" ipucu kaldirilir.
+    edit("flutter/lib/common.dart", [
+        ('if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == \'Y\') {',
+         'if (true) { // ScreenGate: RustDesk atfi Hakkinda ekraninda'),
+    ])
+    edit("flutter/lib/desktop/pages/connection_page.dart", [
+        ("offstage: !(!_svcStopped.value &&\n                stateGlobal.svcStatus.value == SvcStatus.ready &&\n                _svcIsUsingPublicServer.value),",
+         "offstage: true, // ScreenGate: sunucu ipucu gizli"),
+    ])
+
+    # 8) Turkce ceviri duzeltmesi ("kabul etme" olumsuz anlam veriyordu)
+    edit("src/lang/tr.rs", [
+        ('("Accept sessions via password", "Oturumları parola ile kabul etme"),',
+         '("Accept sessions via password", "Oturumları parola ile kabul et"),'),
+    ])
+
+    # 9) Simgeler ve logo
     copy("icon.ico", "res/icon.ico")
     copy("tray-icon.ico", "res/tray-icon.ico")
     copy("icon-1024.png", "res/icon.png")
