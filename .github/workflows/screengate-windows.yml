@@ -6,6 +6,9 @@
 # Derleme adimlari RustDesk'in kendi .github/workflows/flutter-build.yml
 # dosyasindaki "build-for-windows-flutter" isinden (yalnizca x64) alinmistir.
 # RustDesk guncellenince surum numaralari ve hash'ler oradan kontrol edilmeli.
+#
+# Onbellek: vcpkg paketleri, Rust bagimliliklari ve bridge onbellege
+# alinir. Ilk derleme onbellegi doldurur; sonrakiler yalnizca degisen kismi derler.
 
 name: ScreenGate Windows
 
@@ -33,7 +36,7 @@ jobs:
   generate-bridge:
     uses: ./.github/workflows/bridge.yml
     with:
-      use-cache: false
+      use-cache: true
 
   build-topmost-window:
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
@@ -109,6 +112,12 @@ jobs:
           targets: x86_64-pc-windows-msvc
           components: "rustfmt"
 
+      - name: Rust cache
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          prefix-key: screengate-v1
+          shared-key: windows-x64
+
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
@@ -116,9 +125,15 @@ jobs:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: true
 
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: x86_64-pc-windows-msvc
+
       - name: Install vcpkg dependencies
         env:
-          VCPKG_BINARY_SOURCES: clear
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources }}
           VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         shell: bash
         run: |
@@ -128,6 +143,11 @@ jobs:
             done
             exit 1
           fi
+
+      - name: Save vcpkg binary cache
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: x86_64-pc-windows-msvc
 
       - name: Build ScreenGate
         run: |
