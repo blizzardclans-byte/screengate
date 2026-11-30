@@ -47,6 +47,10 @@ jobs:
   build-screengate-windows:
     name: ScreenGate x64
     needs: [generate-bridge, build-topmost-window]
+    # bridge.yml iki surum uretir; x64 icin yalnizca "bridge-artifact" gerekir.
+    # Kullanilmayan Flutter 3.44 (ARM) surumu hata verse de derleme devam eder;
+    # gercekten gereken dosya yoksa "Restore bridge files" adimi zaten durur.
+    if: ${{ !cancelled() && needs.build-topmost-window.result == 'success' }}
     runs-on: windows-2022
     steps:
       - name: Checkout source code
