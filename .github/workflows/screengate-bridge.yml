@@ -1,0 +1,49 @@
+# ScreenGate - yerel derleme icin "bridge" (Rust <-> Flutter kopru) dosyalari
+#
+# Bilgisayarda derlerken (screengate/yerel/derle.bat) bu dosyalar gerekir.
+# Bu is akisi onlari uretir ve "screengate-bridge" on surumune bridge.zip olarak koyar.
+# RustDesk guncellenip (Sync fork) Rust tarafi degisince yeniden calistirilmalidir.
+
+name: ScreenGate Bridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: true
+
+  publish-bridge:
+    needs: [generate-bridge]
+    # Kullanilmayan Flutter 3.44 kopyasi hata verse de x64 koprusu yayinlanir.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./bridge
+
+      - name: Zip
+        run: |
+          cd bridge
+          zip -r ../bridge.zip .
+          cd ..
+          unzip -l bridge.zip
+
+      - name: Publish
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: screengate-bridge
+          name: ScreenGate bridge (yerel derleme icin)
+          prerelease: true
+          body: |
+            Yerel derleme (screengate/yerel/derle.bat) icin Rust <-> Flutter kopru dosyalari.
+            Program degil; ScreenGate.exe icin diger surumlere bakin.
+          files: ./bridge.zip
