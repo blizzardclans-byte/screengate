@@ -162,6 +162,23 @@ def main():
          "offstage: true, // ScreenGate: sunucu ipucu gizli"),
     ])
 
+    #    - Parolanin yanindaki kalem simgesi ayarlar sayfasina gitmek yerine
+    #      dogrudan "Kalici parola olustur" penceresini acar. Kalici parola
+    #      kaydedilince "iki parolayi da kullan" modu secilir: hem kalici hem
+    #      tek kullanimlik parola calisir.
+    edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
+        ("message: translate('Change Password'),",
+         "message: translate('Set permanent password'),"),
+        ("                          onTap: () => DesktopSettingPage.switch2page(\n"
+         "                              SettingsTabKey.safety),",
+         "                          onTap: () => setPasswordDialog(\n"
+         "                              notEmptyCallback: () async {\n"
+         "                            await gFFI.serverModel\n"
+         "                                .setVerificationMethod(kUseBothPasswords);\n"
+         "                            await gFFI.serverModel.updatePasswordModel();\n"
+         "                          }), // ScreenGate: dogrudan kalici parola"),
+    ])
+
     # 8) Turkce ceviri duzeltmesi ("kabul etme" olumsuz anlam veriyordu)
     edit("src/lang/tr.rs", [
         ('("Accept sessions via password", "Oturumları parola ile kabul etme"),',
