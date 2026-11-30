@@ -54,7 +54,13 @@ def edit(rel, replacements, regex=False):
     p = path(rel)
     with open(p, "r", encoding="utf-8", newline="") as f:
         text = f.read()
+    # Windows'ta git dosyalari CRLF satir sonlariyla cikarabilir; cok satirli
+    # kaliplar dosyanin kendi satir sonuna cevrilir.
+    crlf = "\r\n" in text
     for old, new in replacements:
+        if crlf and not regex:
+            old = old.replace("\r\n", "\n").replace("\n", "\r\n")
+            new = new.replace("\r\n", "\n").replace("\n", "\r\n")
         if regex:
             text, n = re.subn(old, new, text)
         else:
